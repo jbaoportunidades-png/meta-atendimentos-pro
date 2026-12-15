@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#173b67">
+<meta name="description" content="Acompanhe seus atendimentos e sua meta mensal.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Meta de Atendimentos Pro</title>
+<style>
+:root{--blue:#173b67;--blue2:#24558d;--bg:#f3f6fa;--card:#fff;--ink:#182433;--muted:#687789;--line:#e3e9f0;--green:#16834b;--yellow:#a66a00;--red:#c0392b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff;padding:22px 18px 25px}
+header h1{font-size:22px;margin:0 0 5px}header p{margin:0;color:#d9e7f7;font-size:13px}
+main{max-width:850px;margin:auto;padding:15px 13px 36px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:16px;margin:0 0 13px;box-shadow:0 3px 12px #152b4410}
+h2{font-size:16px;margin:0 0 13px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:12px;font-weight:650;color:var(--muted);margin-bottom:5px}
+input{width:100%;min-height:43px;border:1px solid #cfd8e3;border-radius:10px;padding:9px 11px;font:inherit;background:#fff;color:var(--ink)}
+button{border:0;border-radius:10px;padding:11px 15px;font:600 14px system-ui;cursor:pointer}
+.primary{background:var(--blue);color:#fff}.secondary{background:#eaf0f7;color:var(--blue)}.danger{background:#fff0ef;color:var(--red)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.metric{padding:13px;border-radius:12px;background:#f7f9fc;border:1px solid var(--line)}
+.metric small{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}.metric strong{font-size:23px;letter-spacing:-.5px}
+.status{font-weight:700}.green{color:var(--green)}.yellow{color:var(--yellow)}.red{color:var(--red)}
+.track{height:12px;background:#e8edf3;border-radius:99px;overflow:hidden;margin:12px 0 5px}.fill{height:100%;width:0;background:var(--blue2);border-radius:99px;transition:width .2s}
+.progressline{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+.history-head,.entry{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center}
+.history-head{font-size:12px;color:var(--muted);font-weight:700;padding:0 7px 8px}
+.entry{padding:10px 7px;border-top:1px solid var(--line)}.entry strong{font-variant-numeric:tabular-nums}
+.entry-actions{display:flex;gap:5px}.mini{padding:7px 9px;font-size:12px}
+.empty{color:var(--muted);text-align:center;padding:20px 8px;font-size:13px}
+.note{font-size:12px;color:var(--muted);line-height:1.45;margin:10px 0 0}
+@media(min-width:650px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><h1>📊 Meta de Atendimentos Pro</h1><p>Acompanhe seus resultados e a evolução da sua meta.</p></header>
+<main>
+<section class="card">
+<h2>Configuração da meta</h2>
+<div class="fields">
+<div><label for="goal">Meta de atendimentos</label><input id="goal" type="number" min="0" step="1" value="500"></div>
+<div><label for="workdays">Dias úteis do período</label><input id="workdays" type="number" min="1" step="1" value="22"></div>
+<div><label for="period">Mês de referência</label><input id="period" type="month"></div>
+</div>
+<div class="actions"><button class="primary" id="update">Atualizar</button></div>
+<p class="note">A média atual considera os dias com lançamento. A média necessária considera os dias úteis restantes, descontando os dias já lançados.</p>
+</section>
+
+<section class="card">
+<h2>Novo lançamento</h2>
+<div class="fields">
+<div><label for="date">Dia</label><input id="date" type="date"></div>
+<div><label for="amount">Atendimentos</label><input id="amount" type="number" min="0" step="1" placeholder="Ex.: 25"></div>
+</div>
+<div class="actions">
+<button class="primary" id="add">＋ Adicionar</button>
+<button class="danger" id="clear">🗑️ Limpar Tudo</button>
+</div>
+<p class="note" id="editHint" hidden>Editando um lançamento. Salve para atualizar o histórico.</p>
+</section>
+
+<section class="card">
+<h2>Resumo do período</h2>
+<div class="metrics">
+<div class="metric"><small>Total realizado</small><strong id="total">0</strong></div>
+<div class="metric"><small>Faltam para a meta</small><strong id="left">0</strong></div>
+<div class="metric"><small>Média atual</small><strong id="avg">0</strong></div>
+<div class="metric"><small>Média necessária</small><strong id="needed">0</strong></div>
+<div class="metric"><small>Projeção final</small><strong id="projection">0</strong></div>
+<div class="metric"><small>Situação</small><strong id="status" class="status">-</strong></div>
+</div>
+<div class="track"><div class="fill" id="bar"></div></div>
+<div class="progressline"><span id="percent">0%</span><span id="progressText">0 de 0</span></div>
+</section>
+
+<section class="card">
+<h2>Histórico</h2>
+<div class="history-head"><span>Dia</span><span>Atendimentos</span><span>Ações</span></div>
+<div id="history"><div class="empty">Nenhum lançamento neste período.</div></div>
+</section>
+</main>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const today = new Date();
+const localDate = d => [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+$('period').value = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`;
+$('date').value = localDate(today);
+let entries = [], editing = null;
+const key = () => `metaAtendimentos:${$('period').value}`;
+const fmt = n => Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:1});
+const load = () => { try { const x=JSON.parse(localStorage.getItem(key())||'[]'); entries=Array.isArray(x)?x:[]; } catch { entries=[]; } };
+const save = () => localStorage.setItem(key(),JSON.stringify(entries));
+const inPeriod = date => date && date.slice(0,7)===$('period').value;
+const sorted = () => [...entries].sort((a,b)=>a.date.localeCompare(b.date));
+function render(){
+ const goal=Math.max(0,Number($('goal').value)||0), days=Math.max(1,Number($('workdays').value)||1);
+ const total=entries.reduce((s,e)=>s+e.amount,0), count=entries.length;
+ const remaining=Math.max(0,days-count), avg=count?total/count:0;
+ const need=remaining?Math.max(0,goal-total)/remaining:0, projection=avg*days;
+ const pct=goal?total/goal*100:0;
+ $('total').textContent=fmt(total); $('left').textContent=fmt(Math.max(0,goal-total));
+ $('avg').textContent=fmt(avg); $('needed').textContent=fmt(need); $('projection').textContent=fmt(projection);
+ const status=$('status'); status.className='status';
+ if(!count) status.textContent='Sem lançamentos';
+ else if(total>=goal && goal>0){status.textContent='Meta atingida';status.classList.add('green')}
+ else if(projection>=goal){status.textContent='No ritmo da meta';status.classList.add('green')}
+ else if(projection>=goal*.85){status.textContent='Atenção';status.classList.add('yellow')}
+ else {status.textContent='Abaixo do ritmo';status.classList.add('red')}
+ $('bar').style.width=Math.min(100,Math.max(0,pct))+'%';
+ $('percent').textContent=fmt(pct)+'%'; $('progressText').textContent=`${fmt(total)} de ${fmt(goal)}`;
+ const host=$('history'); host.innerHTML='';
+ const list=sorted();
+ if(!list.length){host.innerHTML='<div class="empty">Nenhum lançamento neste período.</div>';return}
+ list.forEach(e=>{
+  const row=document.createElement('div'); row.className='entry';
+  const d=document.createElement('span'); d.textContent=e.date.split('-').reverse().join('/');
+  const a=document.createElement('strong'); a.textContent=fmt(e.amount);
+  const actions=document.createElement('div'); actions.className='entry-actions';
+  const edit=document.createElement('button'); edit.className='secondary mini'; edit.textContent='Editar'; edit.onclick=()=>{editing=e.date;$('date').value=e.date;$('amount').value=e.amount;$('editHint').hidden=false;$('add').textContent='Salvar alteração';window.scrollTo({top:0,behavior:'smooth'})};
+  const del=document.createElement('button'); del.className='danger mini'; del.textContent='Excluir'; del.onclick=()=>{if(confirm('Excluir este lançamento?')){entries=entries.filter(x=>x.date!==e.date);save();render()}};
+  actions.append(edit,del); row.append(d,a,actions); host.append(row);
+ });
+}
+function resetForm(){editing=null;$('amount').value='';$('editHint').hidden=true;$('add').textContent='＋ Adicionar'}
+$('add').onclick=()=>{
+ const date=$('date').value, amount=Number($('amount').value);
+ if(!inPeriod(date)){alert('Escolha uma data dentro do mês de referência.');return}
+ if($('amount').value===''||!Number.isFinite(amount)||amount<0||!Number.isInteger(amount)){alert('Informe uma quantidade inteira igual ou maior que zero.');return}
+ if(editing){entries=entries.filter(e=>e.date!==editing)}
+ const existing=entries.find(e=>e.date===date);
+ if(existing){if(!confirm('Já existe lançamento nesta data. Deseja substituir o valor?'))return;entries=entries.filter(e=>e.date!==date)}
+ entries.push({date,amount});save();resetForm();render();
+};
+$('clear').onclick=()=>{if(confirm('Tem certeza de que deseja apagar todos os lançamentos deste mês? Esta ação não pode ser desfeita.')){entries=[];save();resetForm();render()}};
+$('update').onclick=()=>{const g=Number($('goal').value),d=Number($('workdays').value);if(g<0||d<1){alert('Informe uma meta válida e pelo menos 1 dia útil.');return}localStorage.setItem('metaAtendimentos:settings',JSON.stringify({goal:g,days:d}));render()};
+$('period').onchange=()=>{load();resetForm();$('date').value=$('period').value+'-01';render()};
+const settings=JSON.parse(localStorage.getItem('metaAtendimentos:settings')||'null');
+if(settings){$('goal').value=settings.goal;$('workdays').value=settings.days}
+load();render();
+})();
+</script>
+<script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {})); }</script>
+</body>
+</html>
